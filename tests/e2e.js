@@ -333,6 +333,20 @@ const { FAKE } = require('./fake-modules.js');
   await pa.fill('#co-search', 'zzz'); assert.strictEqual(await coCount(), 0); assert.ok(await pa.evaluate(() => !!document.getElementById('co-nomatch')));
   await pa.evaluate(() => coSearchClear()); assert.strictEqual(await coCount(), 2); ok('asset checkout search filters by name or asset ID and clears');
 
+  // missing gear (master admin)
+  await pa.evaluate(() => { db.gearItems = [{ id: 'g1', name: 'Wireless mic', category: 'Audio', assetId: 'KCC-0001' }, { id: 'g2', name: 'Tripod', category: 'Camera', assetId: 'KCC-0002' }]; db.checkouts = []; window._coTab = 'gear'; renderCheckout(); });
+  assert.strictEqual(await pa.evaluate(() => curRole()), 'admin');
+  assert.strictEqual(await pa.evaluate(() => document.querySelectorAll('#co-list .co-miss-btn').length), 0); ok('only the master admin gets the Missing buttons');
+  await pa.evaluate(() => { window.__r = curRole; curRole = () => 'master'; renderCheckout(); });
+  assert.strictEqual(await pa.evaluate(() => document.querySelectorAll('#co-list .co-miss-btn').length), 2);
+  await pa.evaluate(() => { openMarkMissing('g1'); document.getElementById('mm-last').value = 'Sunday, with Mike'; saveMissing(); });
+  assert.strictEqual(await pa.evaluate(() => !!db.gearItems[0].missing && db.gearItems[0].missing.last), 'Sunday, with Mike');
+  assert.ok(await pa.evaluate(() => /Missing \(1\)/.test(document.getElementById('co-tab-missing').textContent)));
+  await pa.evaluate(() => { coSetTab('missing', document.getElementById('co-tab-missing')); });
+  assert.ok(await pa.evaluate(() => /Wireless mic/.test(document.getElementById('co-list').textContent) && !/Tripod/.test(document.getElementById('co-list').textContent)));
+  await pa.evaluate(() => { window.confirm = () => true; markFound('g1'); });
+  assert.ok(await pa.evaluate(() => !db.gearItems[0].missing)); await pa.evaluate(() => { curRole = window.__r; window._coTab = 'active'; renderCheckout(); }); ok('master admin can mark gear missing, see it on the Missing tab, and mark it found');
+
   // ── 9. no hashes anywhere shared
   const shared = JSON.stringify([...F.store.entries()].filter(([k]) => k.startsWith('data/') || k === 'pub/roster'));
   assert.ok(!/scrypt|s2:|NEW-KEY|SECRET-YT|passwordHash/.test(shared)); ok('no hashes or keys in any shared document');
