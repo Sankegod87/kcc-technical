@@ -1185,6 +1185,7 @@ initFirebase();
     <button class="tab" onclick="coSetTab('gear',this)">Gear Library</button>
     <button class="tab" onclick="coSetTab('incidents',this)">⚠️ Incidents</button>
   </div>
+  <div style="position:relative;margin:10px 0 12px"><input id="co-search" type="search" placeholder="🔍 Search gear by name, asset ID, category or person…" oninput="coSearch()" autocomplete="off" style="width:100%;padding:10px 38px 10px 12px;box-sizing:border-box"><button id="co-search-x" class="btn bgh bsm" onclick="coSearchClear()" style="display:none;position:absolute;right:4px;top:50%;transform:translateY(-50%)" aria-label="Clear search">✕</button></div>
   <div id="co-list"></div>
 </div>
 
@@ -2100,6 +2101,7 @@ initFirebase();
 <script src="js/50-gear-storage.js"></script>
 <script src="js/51-barcode.js"></script>
 <script src="js/52-request-plan.js"></script>
+<script src="js/53-checkout-search.js"></script>
 <script src="js/22-server.js"></script>
 <script src="js/17-gear-training.js"></script>
 

@@ -325,6 +325,14 @@ const { FAKE } = require('./fake-modules.js');
   await pa.evaluate(() => { localStorage.clear(); }); await pa.reload(); await sleep(1800);
   assert.ok(!(await vis(pa, '#loginScreen'))); assert.strictEqual(await pa.evaluate(() => curRole()), 'admin'); ok('signed in but with an empty device cache: still resumes once data arrives');
 
+  // asset checkout search bar
+  await pa.evaluate(() => { db.gearItems = [{ id: 'g1', name: 'Wireless mic', category: 'Audio', assetId: 'KCC-0001' }, { id: 'g2', name: 'Tripod', category: 'Camera', assetId: 'KCC-0002' }]; db.checkouts = []; window._coTab = 'gear'; go('checkout'); renderCheckout(); });
+  const coCount = () => pa.evaluate(() => [...document.querySelectorAll('#co-list .co-card')].filter(c => c.style.display !== 'none').length);
+  assert.strictEqual(await coCount(), 2);
+  await pa.fill('#co-search', 'kcc-0002'); assert.strictEqual(await coCount(), 1);
+  await pa.fill('#co-search', 'zzz'); assert.strictEqual(await coCount(), 0); assert.ok(await pa.evaluate(() => !!document.getElementById('co-nomatch')));
+  await pa.evaluate(() => coSearchClear()); assert.strictEqual(await coCount(), 2); ok('asset checkout search filters by name or asset ID and clears');
+
   // ── 9. no hashes anywhere shared
   const shared = JSON.stringify([...F.store.entries()].filter(([k]) => k.startsWith('data/') || k === 'pub/roster'));
   assert.ok(!/scrypt|s2:|NEW-KEY|SECRET-YT|passwordHash/.test(shared)); ok('no hashes or keys in any shared document');
