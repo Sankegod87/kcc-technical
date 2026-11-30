@@ -38,6 +38,29 @@
     delete g.missing; try{ logAudit('Gear found',g.name); }catch(e){}
     save(); renderCheckout(); toast(g.name+' found','success');
   };
+  // Email every active crew member about a missing item (master admin).
+  window.emailMissing=async function(id){
+    if(!isMaster()){ toast('Only the master admin can do this','error'); return; }
+    const g=find(id); if(!g||!g.missing) return;
+    if(typeof emailjs==='undefined'||typeof kccNoticeParams!=='function'){ toast('Email is not available right now','error'); return; }
+    const crew=(db.technicians||[]).filter(t=>t.active!==false&&t.email&&t.email.includes('@'));
+    if(!crew.length){ toast('No crew have an email address','error'); return; }
+    if(!confirm('Email '+crew.length+' crew member'+(crew.length>1?'s':'')+' that "'+g.name+'" is missing?')) return;
+    const m=g.missing; let ok=0;
+    toast('Sending to '+crew.length+' people…','info');
+    for(const t of crew){
+      try{
+        await emailjs.send(EJSID,EJTPL,kccNoticeParams(t,'❓ Missing equipment: '+g.name,{tone:'red',badge:'Missing equipment',headline:g.name+(g.assetId?' ('+g.assetId+')':'')+' is missing',
+          rows:[['Item',g.name],['Asset ID',g.assetId||''],['Last seen',m.last||'Unknown'],['Reported by',m.by||'']].filter(r=>r[1]),
+          body:(m.note?m.note+'\n\n':'')+'If you have it or know where it is, please tell the tech team or bring it back to the tech desk. Thank you.'},
+          {fixture_name:'Missing: '+g.name,fixture_id:g.assetId||g.id}));
+        ok++;
+      }catch(e){ console.warn('Missing email failed',e); }
+      await new Promise(r=>setTimeout(r,500));
+    }
+    m.notifiedAt=Date.now(); m.notifiedCount=ok; (g.missingLog=g.missingLog||[]).push({at:Date.now(),by:who(),what:'Emailed '+ok+' crew'});
+    save(); renderCheckout(); toast('📧 Emailed '+ok+' of '+crew.length,ok?'success':'error');
+  };
   function ensureTab(){
     const tabs=document.getElementById('co-tabs'); if(!tabs) return;
     let b=document.getElementById('co-tab-missing');
@@ -52,8 +75,8 @@
         '<div class="row gap6 mb8"><div class="fw7 gd-link" onclick="openGearDetail(\''+E(g.id)+'\')" style="font-size:14px">'+E(g.name)+'</div>'+(g.assetId?'<span class="badge blow" style="font-size:9px">'+E(g.assetId)+'</span>':'')+'<span class="co-badge-over">MISSING</span></div>'+
         '<div class="dim">'+E(g.category||'')+(g.qty>1?' · qty '+E(g.qty):'')+'</div>'+
         (m.last?'<div class="dim">Last seen: '+E(m.last)+'</div>':'')+(m.note?'<div class="dim">'+E(m.note)+'</div>':'')+
-        '<div class="dim">Reported '+(typeof fmtDate==='function'?fmtDate(m.at):new Date(m.at).toLocaleDateString())+' by '+E(m.by||'')+'</div></div>'+
-        '<div class="row gap6">'+(isMaster()?'<button class="btn bb bsm" onclick="markFound(\''+E(g.id)+'\')">✅ Found</button>':'')+'</div></div>'; }).join('');
+        (m.notifiedAt?'<div class="dim">📧 Crew emailed '+(typeof fmtDate==='function'?fmtDate(m.notifiedAt):'')+' ('+(m.notifiedCount||0)+' people)</div>':'')+'<div class="dim">Reported '+(typeof fmtDate==='function'?fmtDate(m.at):new Date(m.at).toLocaleDateString())+' by '+E(m.by||'')+'</div></div>'+
+        '<div class="row gap6">'+(isMaster()?'<button class="btn bgh bsm" onclick="emailMissing(\''+E(g.id)+'\')">📧 Email crew</button><button class="btn bb bsm" onclick="markFound(\''+E(g.id)+'\')">✅ Found</button>':'')+'</div></div>'; }).join('');
   }
   function decorate(){
     const list=document.getElementById('co-list'); if(!list) return;

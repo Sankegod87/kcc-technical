@@ -345,6 +345,9 @@ const { FAKE } = require('./fake-modules.js');
   await pa.evaluate(() => { coSetTab('missing', document.getElementById('co-tab-missing')); });
   assert.ok(await pa.evaluate(() => /Wireless mic/.test(document.getElementById('co-list').textContent) && !/Tripod/.test(document.getElementById('co-list').textContent)));
   await pa.evaluate(() => { window.confirm = () => true; markFound('g1'); });
+  await pa.evaluate(() => { openMarkMissing('g1'); saveMissing(); window.__sent = []; window.emailjs = { send: async (a, b, params) => { window.__sent.push(params.subject || params.to_email || 'x'); } }; window.confirm = () => true; db.technicians.forEach((t, i) => { if (i < 2) t.email = 'crew' + i + '@example.org'; }); });
+  await pa.evaluate(() => emailMissing('g1')); const sent = await pa.evaluate(() => window.__sent.length); assert.ok(sent >= 1, 'emails sent: ' + sent); assert.ok(await pa.evaluate(() => db.gearItems[0].missing.notifiedCount >= 1)); ok('master admin can email the crew about a missing item');
+  await pa.evaluate(() => markFound('g1'));
   assert.ok(await pa.evaluate(() => !db.gearItems[0].missing)); await pa.evaluate(() => { curRole = window.__r; window._coTab = 'active'; renderCheckout(); }); ok('master admin can mark gear missing, see it on the Missing tab, and mark it found');
 
   // ── 9. no hashes anywhere shared
