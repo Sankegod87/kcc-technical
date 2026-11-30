@@ -336,9 +336,10 @@ const { FAKE } = require('./fake-modules.js');
   // missing gear (master admin)
   await pa.evaluate(() => { db.gearItems = [{ id: 'g1', name: 'Wireless mic', category: 'Audio', assetId: 'KCC-0001' }, { id: 'g2', name: 'Tripod', category: 'Camera', assetId: 'KCC-0002' }]; db.checkouts = []; window._coTab = 'gear'; renderCheckout(); });
   assert.strictEqual(await pa.evaluate(() => curRole()), 'admin');
-  assert.strictEqual(await pa.evaluate(() => document.querySelectorAll('#co-list .co-miss-btn').length), 0); ok('only the master admin gets the Missing buttons');
-  await pa.evaluate(() => { window.__r = curRole; curRole = () => 'master'; renderCheckout(); });
   assert.strictEqual(await pa.evaluate(() => document.querySelectorAll('#co-list .co-miss-btn').length), 2);
+  await pa.evaluate(() => { window.__r = curRole; curRole = () => 'user'; renderCheckout(); });
+  assert.strictEqual(await pa.evaluate(() => document.querySelectorAll('#co-list .co-miss-btn').length), 0); ok('admins get the Missing buttons; regular users do not');
+  await pa.evaluate(() => { curRole = () => 'master'; renderCheckout(); });
   await pa.evaluate(() => { openMarkMissing('g1'); document.getElementById('mm-last').value = 'Sunday, with Mike'; saveMissing(); });
   assert.strictEqual(await pa.evaluate(() => !!db.gearItems[0].missing && db.gearItems[0].missing.last), 'Sunday, with Mike');
   assert.ok(await pa.evaluate(() => /Missing \(1\)/.test(document.getElementById('co-tab-missing').textContent)));

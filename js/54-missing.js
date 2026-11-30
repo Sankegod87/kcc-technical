@@ -1,4 +1,4 @@
-// Missing gear (master admin): mark an item missing, see the Missing list, mark it found. Everyone can see what is missing.
+// Missing gear (admins): mark an item missing, see the Missing list, mark it found. Everyone can see what is missing.
 (function(){
   const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const find=id=>(db.gearItems||[]).find(x=>x.id===id);
@@ -15,7 +15,7 @@
     document.body.appendChild(d);
   }
   window.openMarkMissing=function(id){
-    if(!isMaster()){ toast('Only the master admin can do this','error'); return; }
+    if(!isAdmin()){ toast('Only admins can do this','error'); return; }
     const g=find(id); if(!g) return; ensureModal();
     document.getElementById('mm-id').value=id; document.getElementById('mm-name').textContent=g.name+(g.assetId?' ('+g.assetId+')':'');
     const co=typeof activeCheckout==='function'?activeCheckout(id):null, p=co?(db.technicians||[]).find(x=>x.id===co.personId):null;
@@ -23,7 +23,7 @@
     openM('markMissing');
   };
   window.saveMissing=function(){
-    if(!isMaster()) return;
+    if(!isAdmin()) return;
     const g=find(document.getElementById('mm-id').value); if(!g) return;
     g.missing={at:Date.now(),by:who(),last:(document.getElementById('mm-last').value||'').trim().slice(0,160),note:(document.getElementById('mm-note').value||'').trim().slice(0,500)};
     (g.missingLog=g.missingLog||[]).push({at:Date.now(),by:who(),what:'Marked missing'});
@@ -31,7 +31,7 @@
     save(); closeM('markMissing'); renderCheckout(); toast(g.name+' marked missing','info');
   };
   window.markFound=function(id){
-    if(!isMaster()){ toast('Only the master admin can do this','error'); return; }
+    if(!isAdmin()){ toast('Only admins can do this','error'); return; }
     const g=find(id); if(!g||!g.missing) return;
     if(!confirm('Mark '+g.name+' as found?')) return;
     (g.missingLog=g.missingLog||[]).push({at:Date.now(),by:who(),what:'Found'});
@@ -40,7 +40,7 @@
   };
   // Email every active crew member about a missing item (master admin).
   window.emailMissing=async function(id){
-    if(!isMaster()){ toast('Only the master admin can do this','error'); return; }
+    if(!isAdmin()){ toast('Only admins can do this','error'); return; }
     const g=find(id); if(!g||!g.missing) return;
     if(typeof emailjs==='undefined'||typeof kccNoticeParams!=='function'){ toast('Email is not available right now','error'); return; }
     const crew=(db.technicians||[]).filter(t=>t.active!==false&&t.email&&t.email.includes('@'));
@@ -76,7 +76,7 @@
         '<div class="dim">'+E(g.category||'')+(g.qty>1?' · qty '+E(g.qty):'')+'</div>'+
         (m.last?'<div class="dim">Last seen: '+E(m.last)+'</div>':'')+(m.note?'<div class="dim">'+E(m.note)+'</div>':'')+
         (m.notifiedAt?'<div class="dim">📧 Crew emailed '+(typeof fmtDate==='function'?fmtDate(m.notifiedAt):'')+' ('+(m.notifiedCount||0)+' people)</div>':'')+'<div class="dim">Reported '+(typeof fmtDate==='function'?fmtDate(m.at):new Date(m.at).toLocaleDateString())+' by '+E(m.by||'')+'</div></div>'+
-        '<div class="row gap6">'+(isMaster()?'<button class="btn bgh bsm" onclick="emailMissing(\''+E(g.id)+'\')">📧 Email crew</button><button class="btn bb bsm" onclick="markFound(\''+E(g.id)+'\')">✅ Found</button>':'')+'</div></div>'; }).join('');
+        '<div class="row gap6">'+(isAdmin()?'<button class="btn bgh bsm" onclick="emailMissing(\''+E(g.id)+'\')">📧 Email crew</button><button class="btn bb bsm" onclick="markFound(\''+E(g.id)+'\')">✅ Found</button>':'')+'</div></div>'; }).join('');
   }
   function decorate(){
     const list=document.getElementById('co-list'); if(!list) return;
@@ -84,10 +84,10 @@
       const l=c.querySelector('.gd-link'); const m=l&&/openGearDetail\('([^']*)'\)/.exec(l.getAttribute('onclick')||''); if(!m) return;
       const g=find(m[1]); if(!g) return;
       if(g.missing){ c.style.borderLeft='3px solid var(--red)'; const top=l.parentNode; if(top&&!top.querySelector('.co-missing')){ const s=document.createElement('span'); s.className='co-badge-over co-missing'; s.textContent='MISSING'; top.appendChild(s); } }
-      const acts=c.lastElementChild;
-      if(isMaster()&&acts&&acts.classList.contains('row')&&!acts.querySelector('.co-miss-btn')){
-        const b=document.createElement('button'); b.className=(g.missing?'btn bb bsm':'btn bgh bsm')+' co-miss-btn'; b.title=g.missing?'Mark found':'Mark missing';
-        b.textContent=g.missing?'✅ Found':'❓'; b.setAttribute('onclick',(g.missing?'markFound':'openMarkMissing')+"('"+E(g.id)+"')"); acts.appendChild(b);
+      if(isAdmin()&&!c.querySelector('.co-miss-btn')){
+        c.style.flexWrap='wrap';
+        const b=document.createElement('button'); b.className=(g.missing?'btn bb':'btn br')+' co-miss-btn'; b.style.cssText='flex:1 1 100%;margin-top:6px;justify-content:center';
+        b.textContent=g.missing?'✅ Mark found':'❓ Mark missing'; b.setAttribute('onclick',(g.missing?'markFound':'openMarkMissing')+"('"+E(g.id)+"')"); c.appendChild(b);
       }
     });
   }
