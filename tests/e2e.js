@@ -366,6 +366,15 @@ const { FAKE } = require('./fake-modules.js');
   const un = await pa.evaluate(() => db.gearItems.map(g => g.name + '|' + g.assetId + '|' + g.qty));
   assert.deepStrictEqual(un, ['Wireless mic 1|MIC-001|1', 'Other|MIC-002|1', 'Wireless mic 2|MIC-003|1', 'Wireless mic 3|MIC-004|1']); assert.ok(await pa.evaluate(() => window.__lbl === 1)); ok('split into units: separate items, new asset IDs skip used ones, labels offered');
 
+  // label center
+  await pa.evaluate(() => { db.gearItems = [{ id: 'l1', name: 'Mic B', category: 'Audio', assetId: 'AUD-010' }, { id: 'l2', name: 'Mic A', category: 'Audio', assetId: 'AUD-002' }, { id: 'l3', name: 'Cam', category: 'Camera', assetId: 'CAM-001', labelAt: 1 }]; window.__html = ''; window.open = () => ({ document: { write: h => { window.__html += h; }, close() {} } }); labelCenter('gear'); });
+  assert.strictEqual(await pa.evaluate(() => document.querySelectorAll('#m-labelCenter input[type=checkbox]').length > 3), true);
+  assert.strictEqual(await pa.evaluate(() => document.querySelectorAll('#m-labelCenter .badge').length), 2);
+  await pa.evaluate(() => { lcAll(true); lcPrint(); });
+  assert.ok(await pa.evaluate(() => { const h = window.__html; return h.indexOf('Audio · 2') > -1 && h.indexOf('Camera · 1') > -1 && h.indexOf('AUD-002') < h.indexOf('AUD-010') && h.indexOf('Audio · 2') < h.indexOf('Camera · 1') && (h.match(/<img/g) || []).length === 3; }));
+  assert.ok(await pa.evaluate(() => db.gearItems.every(g => g.labelAt))); ok('label center: grouped by category, sorted by asset ID, marks labels as printed');
+  await pa.evaluate(() => closeM('labelCenter'));
+
   // ── 9. no hashes anywhere shared
   const shared = JSON.stringify([...F.store.entries()].filter(([k]) => k.startsWith('data/') || k === 'pub/roster'));
   assert.ok(!/scrypt|s2:|NEW-KEY|SECRET-YT|passwordHash/.test(shared)); ok('no hashes or keys in any shared document');
