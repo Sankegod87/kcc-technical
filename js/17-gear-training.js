@@ -689,6 +689,8 @@ async function submitExternalRequest(){
   if(!email&&!contact){fail('Please add an email or phone number so we can follow up.');return;}
   if(email&&!/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email)){fail('That email address does not look right.');return;}
   if(!details){fail('Please describe what you need.');return;}
+  const micSel=document.getElementById('er-mics'), micN=(cats.includes('AV Equipment')&&micSel)?parseInt(micSel.value,10)||0:0;
+  const detailsFull=details+(micN>=1&&micN<=7?'\n\nMics needed: '+micN:'');
   let agreement=null;
   if(window._erWho==='venue'){
     const signerName=(document.getElementById('er-signname').value||'').trim();
@@ -714,7 +716,7 @@ async function submitExternalRequest(){
     const g=id=>document.getElementById(id), av=g('er-av-on')&&g('er-av-on').checked?{layout:g('er-av-layout').value,lighting:g('er-av-lighting').value,
       handMics:parseInt(g('er-av-hand').value,10)||0,headMics:parseInt(g('er-av-head').value,10)||0,loadIn:g('er-av-loadin').value,soundCheck:g('er-av-check').value,tearDown:g('er-av-tear').value,
       dayName:g('er-av-dayname').value.trim(),dayPhone:g('er-av-dayphone').value.trim(),slides:g('er-av-slides').checked,playback:g('er-av-playback').checked,band:g('er-av-band').checked,laptop:g('er-av-tv').checked,notes:g('er-av-notes').value.trim()}:null;
-    const res=await window._kccSubmitRequest({name,dept,contact,email,details,cats,eventType,startTime,endTime,location,requesterType,attendance,bookingRef,agreement,av,
+    const res=await window._kccSubmitRequest({name,dept,contact,email,details:detailsFull,cats,eventType,startTime,endTime,location,requesterType,attendance,bookingRef,agreement,av,
       neededBy:dateVal?new Date(dateVal+'T12:00:00').getTime():null,fileLinks,
       photos:_erMediaList.slice(0,3).filter(safeImg)});
     try{localStorage.setItem('kcc_ext_last',String(Date.now()));}catch(e){}
