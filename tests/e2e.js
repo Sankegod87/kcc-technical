@@ -352,6 +352,20 @@ const { FAKE } = require('./fake-modules.js');
   await pa.evaluate(() => markFound('g1'));
   assert.ok(await pa.evaluate(() => !db.gearItems[0].missing)); await pa.evaluate(() => { curRole = window.__r; window._coTab = 'active'; renderCheckout(); }); ok('master admin can mark gear missing, see it on the Missing tab, and mark it found');
 
+  // church computer view
+  await pa.evaluate(() => { window.__t = _techId; db.settings = db.settings || {}; db.settings.kioskIds = [window.__t]; go(homePage()); });
+  assert.ok(await pa.evaluate(() => isKiosk() && homePage() === 'kiosk' && document.getElementById('pg-kiosk').style.display !== 'none' && getComputedStyle(document.getElementById('appSidebar')).display === 'none'));
+  await pa.evaluate(() => go('settings')); assert.ok(await pa.evaluate(() => document.getElementById('pg-kiosk').style.display !== 'none' && document.getElementById('pg-settings').style.display === 'none')); ok('church computer account sees only the simple home screen; other pages are blocked');
+  await pa.evaluate(() => go('scan')); assert.ok(await pa.evaluate(() => document.getElementById('pg-scan').style.display !== 'none' && document.body.classList.contains('kiosk-sub')));
+  await pa.evaluate(() => { db.settings.kioskIds = []; go(homePage()); }); assert.ok(await pa.evaluate(() => !isKiosk() && !document.body.classList.contains('kiosk'))); ok('turning the church computer view off brings back the normal app');
+
+  // split an item with a quantity into separate units
+  await pa.evaluate(() => { db.gearItems = [{ id: 'gm', name: 'Wireless mic', category: 'Audio', assetId: 'MIC-001', qty: 3, dept: 'Audio' }, { id: 'gx', name: 'Other', category: 'Audio', assetId: 'MIC-002', qty: 1 }]; db.checkouts = []; window.confirm = () => true; window.qrLabelSheet = () => { window.__lbl = 1; }; window._coTab = 'gear'; renderCheckout(); openGearDetail('gm'); });
+  assert.ok(await pa.evaluate(() => !!document.querySelector('#gd-body .gd-split')));
+  await pa.evaluate(() => splitUnits('gm'));
+  const un = await pa.evaluate(() => db.gearItems.map(g => g.name + '|' + g.assetId + '|' + g.qty));
+  assert.deepStrictEqual(un, ['Wireless mic 1|MIC-001|1', 'Other|MIC-002|1', 'Wireless mic 2|MIC-003|1', 'Wireless mic 3|MIC-004|1']); assert.ok(await pa.evaluate(() => window.__lbl === 1)); ok('split into units: separate items, new asset IDs skip used ones, labels offered');
+
   // ── 9. no hashes anywhere shared
   const shared = JSON.stringify([...F.store.entries()].filter(([k]) => k.startsWith('data/') || k === 'pub/roster'));
   assert.ok(!/scrypt|s2:|NEW-KEY|SECRET-YT|passwordHash/.test(shared)); ok('no hashes or keys in any shared document');
