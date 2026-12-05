@@ -2,7 +2,7 @@
 // sorted by asset ID, with a "not printed yet" filter so you only print what is new.
 (function(){
   const E=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const S={type:'gear',group:'category',q:'',fresh:false,size:'3',newPage:false,sel:null};
+  const S={type:'gear',group:'category',q:'',fresh:false,size:'3',newPage:true,sel:null};
   const storeName=g=>(typeof gearStoreName==='function'?gearStoreName(g):'')||'Not stored anywhere';
   const SRC={
     gear:()=>(db.gearItems||[]).map(g=>({o:g,code:String(g.assetId||g.id),name:g.name||'',sub:g.category||'',printed:g.labelAt,
@@ -61,13 +61,16 @@
     const img=r=>{ const d=document.createElement('div'); tmp.appendChild(d); try{ new QRCode(d,{text:r.url||r.code,width:size*2,height:size*2,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M}); }catch(e){} const c=d.querySelector('canvas'), im=d.querySelector('img'); return c?c.toDataURL('image/png'):(im?im.src:''); };
     const imgs=list.map(img); tmp.remove();
     const w=window.open('','_blank'); if(!w){ toast('Allow pop-ups to print the labels','error'); return; }
-    let html='<!doctype html><title>Labels</title><body style="font-family:Arial,sans-serif;margin:12px"><div style="display:grid;grid-template-columns:repeat('+cols+',1fr);gap:8px">', last=null, first=true;
-    list.forEach((r,i)=>{
-      if(r.grp!==last){ last=r.grp; const cnt=list.filter(x=>x.grp===r.grp).length;
-        html+='<div style="grid-column:1/-1;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid #000;padding:4px 0;margin-top:'+(first?0:10)+'px;'+(S.newPage&&!first?'break-before:page;':'')+'">'+E(r.grp)+' · '+cnt+'</div>'; first=false; }
-      html+='<div style="border:1px dashed #999;padding:8px;text-align:center;break-inside:avoid"><img src="'+imgs[i]+'" width="'+size+'" height="'+size+'"><div style="font-weight:700;font-size:'+(cols===2?15:12)+'px;margin-top:4px">'+E(r.name)+'</div><div style="font-family:monospace;font-size:'+(cols===2?14:11)+'px;color:#333">'+E(r.code)+'</div>'+(r.sub&&r.sub!==r.code?'<div style="font-size:10px;color:#666">'+E(r.sub)+'</div>':'')+'<div style="margin-top:6px">'+(typeof kccBarcode==='function'?kccBarcode(r.code).replace('<svg ','<svg style="max-width:100%" '):'')+'</div></div>';
+    const groups=[]; list.forEach((r,k)=>{ let g=groups.find(x=>x.n===r.grp); if(!g){ g={n:r.grp,l:[]}; groups.push(g); } g.l.push({r,k}); });
+    let html='<!doctype html><title>Labels</title><body style="font-family:Arial,sans-serif;margin:12px">';
+    groups.forEach((g,gi)=>{
+      html+='<section style="'+(gi&&S.newPage?'break-before:page;page-break-before:always;':'')+(gi&&!S.newPage?'margin-top:22px;':'')+'"><div style="font-weight:800;font-size:14px;letter-spacing:.08em;text-transform:uppercase;border-bottom:2px solid #000;padding:4px 0;margin-bottom:10px">'+E(g.n)+' · '+g.l.length+'</div><div style="display:grid;grid-template-columns:repeat('+cols+',1fr);gap:8px">';
+      g.l.forEach(({r,k})=>{
+        html+='<div style="border:1px dashed #999;padding:8px;text-align:center;break-inside:avoid"><img src="'+imgs[k]+'" width="'+size+'" height="'+size+'"><div style="font-weight:700;font-size:'+(cols===2?15:12)+'px;margin-top:4px">'+E(r.name)+'</div><div style="font-family:monospace;font-size:'+(cols===2?14:11)+'px;color:#333">'+E(r.code)+'</div>'+(r.sub&&r.sub!==r.code?'<div style="font-size:10px;color:#666">'+E(r.sub)+'</div>':'')+'<div style="margin-top:6px">'+(typeof kccBarcode==='function'?kccBarcode(r.code).replace('<svg ','<svg style="max-width:100%" '):'')+'</div></div>';
+      });
+      html+='</div></section>';
     });
-    html+='</div><script>setTimeout(function(){print()},500)<\/script></body>'; w.document.write(html); w.document.close();
+    html+='<script>setTimeout(function(){print()},500)<\/script></body>'; w.document.write(html); w.document.close();
     const now=Date.now(); list.forEach(r=>{ r.o.labelAt=now; }); try{ save(); }catch(e){}
     draw();
   };
