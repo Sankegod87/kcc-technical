@@ -29,6 +29,7 @@
       if(r.status==='progress') btns+=B('done','✔ Mark done','ba');
       if(r.status==='done'||r.status==='declined'||r.status==='cancelled') btns+=B('reopen','↩ Reopen');
       if(r.requesterEmail) btns+='<a class="btn bgh bsm" href="mailto:'+esc(r.requesterEmail)+'?subject='+encodeURIComponent('Re: your tech request'+(r.ref?' ('+r.ref+')':''))+'">✉ Reply</a>';
+      if(typeof waNum==='function'&&waNum(r.requesterContact)) btns+='<button class="btn bsm" style="background:#25D366;border-color:#25D366;color:#073B1B;font-weight:600" onclick="reqWhatsApp(\''+q+'\')">💬 WhatsApp</button><button class="btn bgh bsm" onclick="reqText(\''+q+'\')">📱 Text</button>';
     }
     if(r.agreement) btns+='<button class="btn bgh bsm" onclick="reqAgreement(\''+q+'\')">📄 Agreement</button>';
     btns+='<button class="btn bgh bsm" onclick="openEditRequest(\''+q+'\')">'+(admin?'✏️ Manage':'View')+'</button>';

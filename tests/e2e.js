@@ -375,6 +375,16 @@ const { FAKE } = require('./fake-modules.js');
   assert.ok(await pa.evaluate(() => db.gearItems.every(g => g.labelAt))); ok('label center: grouped by category, sorted by asset ID, marks labels as printed');
   await pa.evaluate(() => closeM('labelCenter'));
 
+  // WhatsApp links
+  assert.deepStrictEqual(await pa.evaluate(() => [waNum('(403) 555-0142'), waNum('+1 403 555 0142'), waNum('403-555'), waNum('+234 803 123 4567')]), ['14035550142', '14035550142', '', '2348031234567']);
+  const waTxt = await pa.evaluate(() => { const sun = sdNextSunday(), k = schedKey(sun); db.schedules = db.schedules || {}; const ids = db.technicians.slice(0, 2).map(t => t.id); db.schedules[k] = { crew: ids, roles: { [ids[0]]: 'Sound', [ids[1]]: 'Camera' } }; return waSundayText(); });
+  assert.ok(/KCC tech schedule/.test(waTxt) && /Sound: /.test(waTxt) && /Camera: /.test(waTxt) && /Call time:/.test(waTxt));
+  const reqTxt = await pa.evaluate(() => waRequestText({ requesterName: 'Grace Okafor', ref: 'R123456', eventType: 'Youth service', status: 'open', uploadFolder: { url: 'https://drive.google.com/drive/folders/X', shared: true } }));
+  assert.ok(/^Hi Grace/.test(reqTxt) && /R123456/.test(reqTxt) && /drive\.google\.com/.test(reqTxt));
+  const opened = await pa.evaluate(() => { let u = ''; window.open = x => { u = x; return {}; }; waOpen('Hello there', '(403) 555-0142'); return u; });
+  assert.strictEqual(opened, 'https://wa.me/14035550142?text=Hello%20there'); assert.ok(await pa.evaluate(() => { db.techRequests = [{ id: 'rqT', ref: 'R1', title: 'Y', status: 'open', source: 'external', requesterName: 'Grace', requesterContact: '403-555-0142', category: 'AV Equipment' }]; go('requests'); return document.body.innerHTML.includes('reqText') && document.body.innerHTML.includes('reqWhatsApp'); }));
+  ok('WhatsApp links and text messages: numbers cleaned, Sunday post and request messages built, wa.me link opens, request card has WhatsApp and Text');
+
   // ── 9. no hashes anywhere shared
   const shared = JSON.stringify([...F.store.entries()].filter(([k]) => k.startsWith('data/') || k === 'pub/roster'));
   assert.ok(!/scrypt|s2:|NEW-KEY|SECRET-YT|passwordHash/.test(shared)); ok('no hashes or keys in any shared document');
