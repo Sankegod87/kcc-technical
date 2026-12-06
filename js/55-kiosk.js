@@ -60,7 +60,7 @@
     if(!isAdmin()) return;
     const picked=[...document.querySelectorAll('#m-kioskSetup .kk-pick:checked')].map(i=>i.value);
     if(picked.includes(_techId)&&!confirm('You ticked your own account. You will see the simple view next time you open the app. Continue?')) return;
-    db.settings=db.settings||{}; db.settings.kioskIds=picked; save(); closeM('kioskSetup'); toast(picked.length?'Church computer view saved':'Church computer view turned off','success');
+    db.settings=db.settings||{}; db.settings.kioskIds=picked; try{ logAudit('Church computer view changed',picked.length+' account(s)'); }catch(e){} save(); closeM('kioskSetup'); toast(picked.length?'Church computer view saved':'Church computer view turned off','success');
   };
   window.addEventListener('DOMContentLoaded',()=>{
     css();

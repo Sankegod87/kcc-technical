@@ -71,7 +71,7 @@
       html+='</div></section>';
     });
     html+='<script>setTimeout(function(){print()},500)<\/script></body>'; w.document.write(html); w.document.close();
-    const now=Date.now(); list.forEach(r=>{ r.o.labelAt=now; }); try{ save(); }catch(e){}
+    const now=Date.now(); list.forEach(r=>{ r.o.labelAt=now; }); try{ logAudit('Labels printed',list.length+' '+S.type+' label'+(list.length===1?'':'s')); }catch(e){} try{ save(); }catch(e){}
     draw();
   };
   // Every existing "print labels" button now opens the label center.

@@ -385,6 +385,25 @@ const { FAKE } = require('./fake-modules.js');
   assert.strictEqual(opened, 'https://wa.me/14035550142?text=Hello%20there'); assert.ok(await pa.evaluate(() => { db.techRequests = [{ id: 'rqT', ref: 'R1', title: 'Y', status: 'open', source: 'external', requesterName: 'Grace', requesterContact: '403-555-0142', category: 'AV Equipment' }]; go('requests'); return document.body.innerHTML.includes('reqText') && document.body.innerHTML.includes('reqWhatsApp'); }));
   ok('WhatsApp links and text messages: numbers cleaned, Sunday post and request messages built, wa.me link opens, request card has WhatsApp and Text');
 
+  // audit log upgrade
+  await pa.evaluate(() => { const n = Date.now(); db.auditLog = [{ id: 'a1', action: 'Gear Checked Out', detail: 'Wireless mic', by: 'Sam', at: n - 1000 }, { id: 'a2', action: 'Crew Edited', detail: 'Dami', by: 'Isaac', at: n - 2 * 864e5 }, { id: 'a3', action: 'Admin Login', detail: '', by: 'Isaac', at: n - 40 * 864e5 }]; go('auditlog'); });
+  const alN = () => pa.evaluate(() => document.querySelectorAll('#al-results > div[style*="border-bottom"]').length);
+  assert.strictEqual(await alN(), 3);
+  await pa.evaluate(() => auditSet('who', 'Isaac')); assert.strictEqual(await alN(), 2);
+  await pa.evaluate(() => auditSet('range', 'month')); assert.strictEqual(await alN(), 1);
+  await pa.evaluate(() => { auditSet('who', ''); auditSet('range', 'all'); auditSet('area', 'Gear'); }); assert.strictEqual(await alN(), 1);
+  await pa.evaluate(() => { auditSet('area', ''); auditSet('q', 'dami'); }); assert.strictEqual(await alN(), 1);
+  assert.ok(await pa.evaluate(() => { const c = auditCsv(); return c.startsWith('\ufeffWhen,Who') && /Crew Edited/.test(c); }));
+  assert.ok(await pa.evaluate(() => { for (let i = 0; i < 1100; i++) logAudit('x', 'y'); return db.auditLog.length === 1000; })); ok('audit log: filters by person, area, date and search; CSV export; keeps 1000 events');
+  await pa.evaluate(() => { auditSet('q', ''); db.auditLog = []; });
+
+  // sign-ins are logged
+  await pa.evaluate(() => { db.auditLog = []; window.__tid = _techId; auditLogSignIn(window.__tid, 0); });
+  assert.ok(await pa.evaluate(() => db.auditLog.length === 1 && db.auditLog[0].action === 'Signed in' && db.auditLog[0].byId === window.__tid && !!db.auditLog[0].detail));
+  await pa.evaluate(() => go('auditlog')); assert.ok(await pa.evaluate(() => /Last sign-in by person/.test(document.getElementById('audit-list').textContent) && /Signed in/.test(document.getElementById('al-results').textContent)));
+  assert.strictEqual(await pa.evaluate(() => auditArea('Signed in')), 'Security'); ok('audit log records each sign-in with the device and shows last sign-in per person');
+  await pa.evaluate(() => { db.auditLog = []; });
+
   // ── 9. no hashes anywhere shared
   const shared = JSON.stringify([...F.store.entries()].filter(([k]) => k.startsWith('data/') || k === 'pub/roster'));
   assert.ok(!/scrypt|s2:|NEW-KEY|SECRET-YT|passwordHash/.test(shared)); ok('no hashes or keys in any shared document');

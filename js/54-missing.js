@@ -58,6 +58,7 @@
       }catch(e){ console.warn('Missing email failed',e); }
       await new Promise(r=>setTimeout(r,500));
     }
+    try{ logAudit('Missing gear emailed',g.name+' to '+ok+' crew'); }catch(e){}
     m.notifiedAt=Date.now(); m.notifiedCount=ok; (g.missingLog=g.missingLog||[]).push({at:Date.now(),by:who(),what:'Emailed '+ok+' crew'});
     save(); renderCheckout(); toast('📧 Emailed '+ok+' of '+crew.length,ok?'success':'error');
   };

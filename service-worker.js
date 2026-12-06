@@ -1,6 +1,6 @@
 // KCC Technical service worker.
 // Bump CACHE_VERSION on every deploy so every device drops old files.
-const CACHE_VERSION = '2027-01-v80';
+const CACHE_VERSION = '2027-01-v82';
 const SHELL_CACHE = 'kcc-shell-' + CACHE_VERSION;
 const LIB_CACHE = 'kcc-libs-v1'; // third-party scripts and fonts, kept between deploys
 
@@ -67,6 +67,7 @@ const SHELL = [
   'js/56-split-units.js',
   'js/57-label-center.js',
   'js/58-whatsapp.js',
+  'js/59-audit-plus.js',
   'js/46-signoff.js',
   'beta-guard.js',
   'kcc-schema.js',
