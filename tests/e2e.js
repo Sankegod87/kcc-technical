@@ -259,6 +259,11 @@ const { FAKE } = require('./fake-modules.js');
   assert.match(await pa.evaluate(() => document.getElementById('req-list').innerText), /URGENT/); assert.match(await pa.evaluate(() => document.getElementById('req-list').innerText), /In 2 days/);
   await pa.evaluate(() => reqToSchedule('rq_t')); await sleep(900);
   const evs = docs('specialEvents'); assert.ok(evs.some(e => /Kids/.test(e.title) && e.time === '6:00 PM' && e.endTime === '8:30 PM' && e.location === 'Gym')); ok('urgent flag and due badge show; add to schedule creates the special event');
+  { const ev0 = docs('specialEvents').find(e => /Kids/.test(e.title));
+    await pa.evaluate(() => { window.__evm = []; emailjs.send = async (a, b, params) => { window.__evm.push(params); return {}; }; });
+    await pa.evaluate(id => emailEventCrew(db.specialEvents.find(e => e.id === id), false), ev0.id); await sleep(500);
+    const em = await pa.evaluate(() => window.__evm); assert.ok(em.length >= 1 && em.every(m => /Special event: Kids/.test(m.subject) && /Gym/.test(m.html)));
+    assert.ok(await pa.$('#se-notify')); ok('special event: "Email the crew" sends a styled email with date, place and role'); }
   await pa.evaluate(() => reqSearch('visitor')); assert.ok(!/Kids: concert/.test(await pa.evaluate(() => document.getElementById('req-list').innerText))); await pa.evaluate(() => reqSearch('')); ok('search filters the inbox');
   await pub.evaluate(() => { localStorage.removeItem('kcc_ext_last'); resetExternalRequestForm(); erWho('venue'); });
   assert.ok(await pub.isVisible('#er-attendance')); assert.ok(!(await pub.$('#er-cat-group input[value="Livestream"]'))); ok('venue mode shows attendance and booking fields; there is no livestream option');

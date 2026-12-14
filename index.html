@@ -2109,6 +2109,7 @@ initFirebase();
 <script src="js/57-label-center.js"></script>
 <script src="js/58-whatsapp.js"></script>
 <script src="js/59-audit-plus.js"></script>
+<script src="js/60-event-email.js"></script>
 <script src="js/53-checkout-search.js"></script>
 <script src="js/22-server.js"></script>
 <script src="js/17-gear-training.js"></script>
@@ -2755,7 +2756,8 @@ initFirebase();
         </div>
       </div>
     </div>
-    <div class="mf">
+    <div class="mf" style="flex-wrap:wrap">
+      <label id="se-notify-wrap" style="display:flex;align-items:center;gap:8px;width:100%;font-size:13px;margin:0 0 6px"><input type="checkbox" id="se-notify" style="width:auto"> Email the crew about this event when I save</label>
       <button class="btn br bsm" id="se-delete-btn" style="display:none" onclick="deleteSpecialEvent(document.getElementById('se-id').value)">Delete</button>
       <button class="btn bgh" onclick="document.getElementById('m-addSpecialEvent').style.display='none'">Cancel</button>
       <button class="btn ba" onclick="saveSpecialEvent()">Save Event</button>
